@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'cl.robotica.balancin32'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'cl.robotica.balancin32'
+        minSdk 26
+        targetSdk 35
+        versionCode 7
+        versionName '1.1.2'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
