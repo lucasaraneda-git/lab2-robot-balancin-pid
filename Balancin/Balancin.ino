@@ -248,7 +248,12 @@ constexpr float LINE_SUM_MIN = 0.3f;
 constexpr float LINE_CONTRAST_MIN = 0.30f; // Contraste mínimo entre sensores
 constexpr float LINE_GAIN = 1.375f;
 constexpr float LINE_OFFSET_MM = -4.07f;
-constexpr float LINE_LOST_S = 0.3f;       // Tiempo para confirmar pérdida [s]
+constexpr float LINE_BRAKE_MIN_S = 0.12f;
+constexpr float LINE_BRAKE_RAMP = 0.45f;  // m/s^2 de frenado en modo línea
+constexpr float LINE_SLOW_M = 0.006f;     // Inicio de reducción de marcha
+constexpr float LINE_EDGE_M = 0.016f;     // Detener avance cerca del borde
+constexpr float LINE_LOOK_S = 0.055f;     // Anticipación del error lateral
+constexpr float LINE_LOOK_MAX_M = 0.004f;
 constexpr float LINE_N = 30.0f;           // Filtro derivativo [1/s]
 constexpr int LCAL_SAMPLES = 2000;        // 10 s a 200 Hz
 int lineWhite[6] = {3485, 3519, 3577, 3626, 3617, 3573};
@@ -256,7 +261,7 @@ int lineBlack[6] = {4095, 4095, 4095, 4095, 4095, 4095};
 int lineRaw[6] = {0};
 float lineS[6] = {0};                     // 0 = blanco, 1 = negro
 bool lineOn = false, lineSeen = false, lineHasPrev = false;
-float linePos = 0, linePrev = 0, lineDer = 0, lineU = 0, lineLost = 0;  // m, m/s, V, s
+float linePos = 0, linePrev = 0, lineDer = 0, lineU = 0, lineLost = 0;  // m, m, m/s, V, s
 float lineKp = 35.0f, lineKd = 6.0f, lineMax = 0.5f;  // V/m, V·s/m, V
 int lineSign = 1;
 bool lcalActive = false;
@@ -265,17 +270,19 @@ int lcalCount = 0, lcalMin[6], lcalMax[6];
 
 // Recuperación de línea
 constexpr float FOLLOW_SPEED = 0.03f;     // Velocidad de marcha [m/s]
-constexpr float SEARCH_BACK_SPEED = 0.025f;
-constexpr float SEARCH_CENTER_SPEED = 0.020f;
-constexpr float SEARCH_TURN_V = 0.30f;    // Voltaje diferencial de búsqueda [V]
-constexpr float SEARCH_BACK_S = 0.80f;
-constexpr float SEARCH_SWEEP_S = 0.90f;
-constexpr float SEARCH_MAX_S = 6.0f;
-constexpr float SEARCH_CONFIRM_S = 0.10f;
-constexpr float SEARCH_CENTER_S = 0.20f;
-constexpr float SEARCH_CENTER_M = 0.012f;
+constexpr float SEARCH_BACK_SPEED = 0.012f;
+constexpr float SEARCH_CENTER_SPEED = 0.012f;
+constexpr float SEARCH_TURN_V = 0.23f;
+constexpr float SEARCH_NUDGE_V = 0.15f;
+constexpr float SEARCH_NUDGE_S = 0.08f;
+constexpr float SEARCH_BACK_S = 0.30f;
+constexpr float SEARCH_SWEEP_S = 0.35f;
+constexpr float SEARCH_MAX_S = 4.0f;
+constexpr float SEARCH_CONFIRM_S = 0.055f;
+constexpr float SEARCH_CENTER_S = 0.15f;
+constexpr float SEARCH_CENTER_M = 0.005f;
 constexpr float SEARCH_SIDE_M = 0.003f;
-constexpr float SEARCH_BRAKE_MAX_S = 1.2f;
+constexpr float SEARCH_BRAKE_MAX_S = 0.90f;
 constexpr float SEARCH_MAX_TILT = 10 * DEG;
 
 enum LineState {
@@ -287,7 +294,7 @@ struct LineRecovery {
   int state = LINE_IDLE;
   float cruise = 0, phase = 0, elapsed = 0, seenTime = 0, centered = 0;
   int lastSide = 1, searchSide = 1;
-  bool hadLine = false, searching = false;
+  bool hadLine = false, searching = false, backed = false;
   float target = 0, turn = 0;
   bool usePD = false;
 
@@ -300,7 +307,7 @@ struct LineRecovery {
 
   void reset() {
     cruise = target = turn = elapsed = 0;
-    usePD = searching = hadLine = false;
+    usePD = searching = hadLine = backed = false;
     lastSide = searchSide = 1;
     enter(LINE_IDLE);
   }
@@ -322,7 +329,16 @@ struct LineRecovery {
     hadLine = true;
   }
 
-  void step(float dt, bool seen, float pos, bool safe, bool settled) {
+  // Reducir la marcha antes de alcanzar el límite del sensor.
+  float trackSpeed(float speed, float pos, float der) {
+    float lead = fmaxf(-LINE_LOOK_MAX_M, fminf(LINE_LOOK_MAX_M, der * LINE_LOOK_S));
+    float risk = fmaxf(fabsf(pos), fabsf(pos + lead));
+    float scale = fmaxf(0.0f, fminf(1.0f,
+      (LINE_EDGE_M - risk) / (LINE_EDGE_M - LINE_SLOW_M)));
+    return speed * scale;
+  }
+
+  void step(float dt, bool seen, float pos, float der, bool safe, bool settled) {
     // Sin consigna de avance ni giro por defecto.
     target = turn = 0;
     usePD = false;
@@ -335,11 +351,12 @@ struct LineRecovery {
     if (state == LINE_TRACK) {
       if (seen) {
         remember(pos);
-        if (safe) { target = cruise; usePD = true; }
+        if (safe) { target = trackSpeed(cruise, pos, der); usePD = true; }
         return;
       }
       // Frenar al perder la línea.
       searching = true;
+      backed = false;
       elapsed = 0;
       searchSide = lastSide;
       enter(LINE_BRAKE);
@@ -358,7 +375,8 @@ struct LineRecovery {
         return;
       }
       remember(pos);
-      target = copysignf(fminf(fabsf(cruise), SEARCH_CENTER_SPEED), cruise);
+      float centerSpeed = copysignf(fminf(fabsf(cruise), SEARCH_CENTER_SPEED), cruise);
+      target = trackSpeed(centerSpeed, pos, der);
       usePD = true;
       if (fabsf(pos) <= SEARCH_CENTER_M) centered += dt;
       else centered = 0;
@@ -366,13 +384,14 @@ struct LineRecovery {
         searching = false;
         elapsed = 0;
         enter(LINE_TRACK);
-        target = cruise;
+        target = trackSpeed(cruise, pos, der);
       }
       return;
     }
 
-    // Confirmar la detección antes de retomar la marcha.
+    // Al reencontrar la línea, corregir enseguida sin avanzar hasta confirmarla.
     if (seen) {
+      usePD = true;
       seenTime += dt;
       if (seenTime >= SEARCH_CONFIRM_S) {
         remember(pos);
@@ -385,18 +404,22 @@ struct LineRecovery {
 
     switch (state) {
       case LINE_BRAKE:
-        if (phase >= LINE_LOST_S && settled) {
-          enter(hadLine ? LINE_BACK : LINE_TURN_FIRST);
+        // Frenar el avance y corregir brevemente hacia el último lado conocido.
+        if (hadLine && !backed && phase < SEARCH_NUDGE_S)
+          turn = searchSide * SEARCH_NUDGE_V;
+        if (phase >= LINE_BRAKE_MIN_S && settled) {
+          turn = 0;
+          enter(LINE_TURN_FIRST);
         } else if (phase >= SEARCH_BRAKE_MAX_S) {
           fail();
         }
         break;
       case LINE_BACK:
-        // Retroceso lento.
+        // Retroceder sólo después de que un barrido corto no haya dado resultado.
         target = -copysignf(fminf(fabsf(cruise), SEARCH_BACK_SPEED), cruise);
         if (phase >= SEARCH_BACK_S) {
           target = 0;
-          enter(LINE_TURN_FIRST);
+          enter(LINE_BRAKE);
         }
         break;
       case LINE_TURN_FIRST:
@@ -416,7 +439,15 @@ struct LineRecovery {
         break;
       case LINE_TURN_RETURN:
         turn = searchSide * SEARCH_TURN_V;
-        if (phase >= SEARCH_SWEEP_S) fail();
+        if (phase >= SEARCH_SWEEP_S) {
+          turn = 0;
+          if (hadLine && !backed) {
+            backed = true;
+            enter(LINE_BACK);
+          } else {
+            fail();
+          }
+        }
         break;
       default:
         fail();
@@ -574,8 +605,16 @@ void updateVelocityControl(float dt) {
     velTilt = 0;
     return;
   }
-  // Rampa de la referencia de velocidad.
-  velRamp += clip(velTarget-velRamp, -SPEED_RAMP*dt, SPEED_RAMP*dt);
+  // Frenar más rápido al reducir la marcha en modo línea.
+  bool brakingLine = lineOn &&
+    (fabsf(velTarget) < fabsf(velRamp) || velTarget * velRamp < 0);
+  float ramp = brakingLine ? LINE_BRAKE_RAMP : SPEED_RAMP;
+  if (brakingLine && fabsf(velTarget) < 0.5f * fabsf(velRamp) &&
+      velI * velRamp > 0) {
+    // Descargar gradualmente la integral que aún favorece el avance.
+    velI *= fmaxf(0.0f, 1.0f - dt / 0.15f);
+  }
+  velRamp += clip(velTarget-velRamp, -ramp*dt, ramp*dt);
   if (speedValid) {
     float err = velRamp-speedMean;
     float lo = fmaxf(-maxTilt, -5.0f-trimDeg);
@@ -1445,6 +1484,7 @@ void help(Stream &s) {
   s.println("IMU 1: ejes crudos del MPU (orientacion); IMU 0: salir");
   s.println("AUTOTRIM 1: con ARM, TRIM se ajusta solo al equilibrio real; AUTOTRIM 0: fijar");
   s.println("SEGUIR: iniciar seguimiento automatico a 0.03 m/s tras ARM");
+  s.println("La marcha se reduce cerca del borde y la busqueda usa barridos cortos.");
   s.println("SEGUIR 0.05: iniciar a 0.05 m/s; recuperacion automatica de linea");
   s.println("LINEA 1: habilitar seguimiento; VEL selecciona velocidad; LINEA 0: apagar");
   s.println("VEL 0: detener marcha y busqueda; STOP: desarmar");
@@ -1981,7 +2021,7 @@ void setup() {
   btOK = static_cast<bool>(BT.begin("BALANCIN"));  // Compatible con el core 3.x
   Serial.println(btOK ? "Bluetooth: BALANCIN" : "Bluetooth no disponible; USB activo");
   Serial.println("=========================");
-  Serial.println("BALANCIN 32 MM - CONFIGURADO");
+  Serial.println("BALANCIN 32 MM - RECUPERACION DE LINEA");
   analogReadResolution(12);  // ADC de 0 a 4095
   Serial.println("RUEDAS 32 MM");
   Serial.println("=========================");
@@ -2325,9 +2365,9 @@ void loop() {
   if (lineOn && velMode) {
     int oldState = lineRecovery.state;
     const bool safe = speedValid && fabsf(angle) < SEARCH_MAX_TILT;
-    const bool settled = fabsf(velRamp) < 0.005f && fabsf(speedMean) < 0.035f &&
-                         fabsf(speedL) < 0.045f && fabsf(speedR) < 0.045f;
-    lineRecovery.step(dt, lineSeen, linePos, safe, settled);
+    const bool settled = fabsf(velRamp) < 0.005f && fabsf(speedMean) < 0.015f &&
+                         fabsf(speedL) < 0.030f && fabsf(speedR) < 0.030f;
+    lineRecovery.step(dt, lineSeen, linePos, lineDer, safe, settled);
     velTarget = lineRecovery.target;
     if (oldState != lineRecovery.state) {
       if (lineRecovery.state == LINE_FAILED)
