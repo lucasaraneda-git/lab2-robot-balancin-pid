@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' file:; script-src 'self' 'unsafe-inline' file:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Balancín 32</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<!-- Edita los textos y el orden de las secciones aquí. Los iconos son vectores locales. -->
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="bot" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="4" stroke="none" fill="#ddf5ee"/><path d="M10 8v11m12-11v11M8 9h16M8 14h16M7 19h18M11 22h10"/><path d="M7 19v5m18-5v5" stroke-width="4"/></symbol>
+<symbol id="bluetooth" viewBox="0 0 24 24"><path d="M6 6l12 12-6 4V2l6 4L6 18"/></symbol>
+<symbol id="drive" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M10 11L3 9m11 2l7-2m-9 5v7"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8"/></symbol>
+<symbol id="iconStop" viewBox="0 0 24 24"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8Z"/><rect x="8" y="8" width="8" height="8" rx="1" stroke="none" fill="currentColor"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+</defs></svg>
+<header class="row">
+<div class="brand"><svg><use href="#bot"/></svg><div><h1>Balancín <em>32</em></h1><div id="subhead">Sin conexión</div></div></div>
+<button class="connect" id="connect"><svg><use href="#bluetooth"/></svg><span id="connectText">Conectar</span></button>
+</header>
+<main>
+<div id="banner" role="status" hidden></div>
+<button id="practice" class="wide" hidden>Iniciar simulación</button>
+<section id="control" class="page">
+<div id="modeStrip" hidden><div class="pair"><button id="manualMode">Manual</button><button id="autoMode">Autónomo</button></div><div class="row"><b id="modeState"></b><span id="lineError"></span></div></div>
+<article class="hero">
+<div class="row"><span id="source" class="pill">Sin enlace</span><span class="status"><i id="led"></i><span id="state">En reposo</span></span></div>
+<div class="instruments">
+<div class="dial">
+<svg viewBox="0 0 230 157" role="img" aria-label="Indicador de inclinación del robot">
+<defs>
+<linearGradient id="plate"><stop stop-color="#29978b"/><stop offset=".44" stop-color="#7cf5d2"/><stop offset="1" stop-color="#20bda5"/></linearGradient>
+<linearGradient id="alu"><stop stop-color="#677f98"/><stop offset=".4" stop-color="#d9e4ed"/><stop offset="1" stop-color="#53657d"/></linearGradient>
+<radialGradient id="hub"><stop stop-color="#728799"/><stop offset="1" stop-color="#253344"/></radialGradient>
+</defs>
+<g id="dialMarks"></g>
+<path d="M115 14V136" stroke="#719397" stroke-width="1" stroke-dasharray="3 4"/>
+<path d="M42 136H188" stroke="#49626d" stroke-width="1.4"/>
+<ellipse cx="115" cy="137" rx="42" ry="3" fill="#03090f" opacity=".4"/>
+<g id="chassis">
+<path d="M92 54V106M138 54V106" stroke="url(#alu)" stroke-width="3.7"/>
+<rect x="97" y="45" width="36" height="8" rx="2" fill="#739895"/><path d="M102 49h9m3 0h4" stroke="#162537" stroke-width="4"/>
+<rect x="99" y="62" width="32" height="13" rx="2" fill="#273747" stroke="#617485"/>
+<path d="M104 68h10" stroke="#ffc988" stroke-width="4"/><circle cx="125" cy="68" r="2" fill="#5efed2"/>
+<rect x="97" y="85" width="37" height="13" rx="3" fill="#304255" stroke="#719097"/>
+<path d="M102 85v13m26-13v13" stroke="#0c1622" stroke-width="5"/>
+<g fill="url(#plate)"><rect x="85" y="53" width="60" height="5" rx="2"/><rect x="85" y="75" width="60" height="5" rx="2"/><rect x="82" y="98" width="66" height="6" rx="2"/></g>
+<path d="M93 52v-3m44 3v-3" stroke="#8ca4b9" stroke-width="4"/>
+<path d="M96 103v12h38v-12" fill="#798994"/>
+</g>
+<circle cx="115" cy="117" r="19" fill="#070e19" stroke="#516072" stroke-width="2"/>
+<circle cx="115" cy="117" r="15" fill="url(#hub)" stroke="#0d1723" stroke-width="4" stroke-dasharray="3 3"/>
+<circle cx="115" cy="117" r="8" fill="#172637" stroke="#9baec1"/>
+<circle cx="115" cy="117" r="3" fill="#56e9c5"/>
+<g id="pointer"><path d="M110 9h10l-5 10Z" fill="#007469"/></g>
+</svg>
+<div class="angle"><b id="angle">—</b><span>Inclinación</span></div>
+</div>
+<div class="readings">
+<div>Referencia<b id="ref">—</b></div>
+<div>Control<b id="volts">—</b></div>
+<div>Velocidad<b id="velocity">—</b></div>
+</div>
+</div>
+<div class="row legend"><span><i></i>Ángulo <i></i>Referencia</span><span>8 s</span></div>
+<canvas id="mini" aria-label="Ángulo y referencia de los últimos 8 segundos"></canvas>
+</article>
+<article class="block prepare">
+<div class="row"><h2>Equilibrio</h2><button id="query" class="link">Leer estado</button></div>
+<div class="pair"><button id="cal">Calibrar</button><button id="arm" class="mainBtn">Activar motores</button></div>
+<p class="help" id="prompt"></p>
+</article>
+<article class="block">
+<div class="row"><h2>Conducción</h2><span class="small" id="velState">PI inactivo</span></div>
+<div class="row rangeRow"><label for="speed">Consigna</label><input id="speed" type="range" min="1" max="20" step="1" value="3"><b id="speedVal">0,03 m/s</b></div>
+<div id="manualPanel">
+<div id="turnRow" class="row rangeRow" hidden><label for="turn">Giro</label><input type="range" id="turn" min="1" max="50" value="30"><b id="turnVal">0,30 V</b></div>
+<div class="pair motion" id="oldPad"><button id="back"><svg class="reverse"><use href="#up"/></svg>Retroceder</button><button id="forward"><svg><use href="#up"/></svg>Avanzar</button></div>
+<div id="pad" class="motion" hidden></div></div>
+<div id="autoPanel" hidden><button class="wide mainBtn" id="follow">Iniciar recorrido</button></div>
+<p id="moveHint" class="help"></p>
+<button id="prepare" class="wide">Preparar encoders y velocidad</button>
+</article>
+<p class="note"><span id="driveMode"></span></p>
+</section>
+<section class="page" id="tuning" hidden>
+<div class="title"><div><h2>Ajustes de control</h2><p class="small" id="pidSource">Sin lectura</p></div><button class="tiny" id="sync">Leer STATUS</button></div>
+<article id="manualSettings" class="block" hidden><div class="row"><h3>Sentido del giro manual</h3><button class="link" id="flip">Invertir</button></div><p id="msign"></p></article><div id="config"></div>
+<p class="note">La placa guarda los cambios en RAM. Al reiniciar, consulta el estado antes de volver a activar los motores. CAL restablece el TRIM.</p>
+</section>
+<section id="track" class="page" hidden>
+<div class="title"><div><h2>Seguimiento de línea</h2><p id="trackStatus" class="small"></p></div><button id="trackSync" class="tiny">Leer STATUS</button></div>
+<div id="trackBody" hidden>
+<article class="block">
+<div class="row"><h2 id="trackMode">Manual</h2><span id="diffV" class="small"></span></div>
+<div id="ruler"><i></i></div>
+<div class="row"><span>D2</span><strong id="position"></strong><span>D7</span></div>
+<p class="help" id="trackGuide">Selecciona el modo y comienza el recorrido desde Control.</p>
+<button id="lineSwitch" class="wide mainBtn">Seguir línea</button>
+<button id="loss" class="wide">Simular pérdida de línea</button>
+</article>
+<article class="block">
+<div class="row"><h2>Sensor óptico</h2><button id="calLine" class="link">Calibrar 3 s</button></div>
+<div id="cells"></div>
+<p class="help" id="calNote"></p>
+<div class="pair"><button id="LMON">Sensores</button><button id="IMU">Ejes IMU</button></div>
+<button id="BUSCAR" class="wide">Buscar equilibrio</button><p class="help" id="monitorText"></p>
+</article>
+<article class="block">
+<div class="row"><h2>PD de línea</h2><button class="link" id="restorePD">Recuperar</button></div>
+<div class="current" id="pdRead"></div>
+<div class="inputs" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Kp<input id="LPD0" inputmode="decimal"><span>0 a 100 V/m</span></label><label>Kd<input id="LPD1" inputmode="decimal"><span>0 a 20 V·s/m</span></label><label>Límite<input id="LPD2" inputmode="decimal"><span>0 a 2 V</span></label></div>
+<div class="pair"><button id="sign">Invertir giro</button><button class="mainBtn" id="applyPD">Aplicar PD</button></div>
+</article>
+</div>
+<article class="block" id="autoBox" hidden><h2>Ajuste automático</h2><p id="autoRead"></p><button class="wide" id="autoSwitch"></button></article>
+<p class="note" id="trackNote"></p>
+</section>
+<section class="page" id="data" hidden>
+<div class="title"><h2>Telemetría</h2><span id="hz" class="small"></span></div>
+<article class="block graph">
+<div class="row"><select id="metric" aria-label="Variable del gráfico"><option value="a">Ángulo y referencia</option><option value="v">Señal de control</option><option value="terms">Componentes P, I y D</option><option value="speed">Velocidad y consigna</option><option value="line">Error de línea</option><option value="turning">Giro manual</option><option value="diff">Corrección de giro</option><option value="wheel">RPM por rueda</option></select><button id="pause" class="tiny">Pausar</button></div>
+<canvas id="big" aria-label="Señal en el tiempo"></canvas><div id="keys"></div>
+</article>
+<article class="block" id="capture">
+<div class="row"><h2>Registro CSV</h2><span class="small" id="nSamples"></span></div>
+<div class="trio"><div>Duración<b id="duration">—</b></div><div>Error RMS<b id="rms">—</b></div><div>Pico |θ|<b id="peak">—</b></div></div>
+<div class="pair"><button id="record">Grabar</button><button class="mainBtn" id="save"><svg><use href="#download"/></svg>Guardar CSV</button></div>
+<p class="help" id="recHint">Hasta 15 000 muestras. El RMS usa el error angular durante el tramo armado.</p>
+</article>
+<article class="block"><div class="row"><h2>Ruedas de 32 mm</h2><button class="link" id="enc">Diagnóstico ENC</button></div><table><thead><tr><th>Encoder</th><th>Izquierdo</th><th>Derecho</th></tr></thead><tbody id="wheels"></tbody></table><p id="diagnostics" hidden></p></article>
+<article class="block"><h2>IMU y control</h2><div id="details"></div></article>
+<article class="block"><div class="row"><h2>Mensajes</h2><button id="clearLog" class="link">Limpiar</button></div><pre id="console"></pre></article>
+</section>
+</main>
+<footer>
+<div class="bottom">
+<div id="safety"><button id="brake" hidden>Frenar</button><button id="stop"><svg><use href="#iconStop"/></svg><span>Parada de emergencia</span><strong>STOP</strong></button></div>
+<nav>
+<button data-page="control" class="selected"><svg><use href="#drive"/></svg>Control</button>
+<button data-page="tuning"><svg><use href="#tune"/></svg>Ajustes PID</button>
+<button data-page="track"><svg viewBox="0 0 24 24"><path d="M4 21C4 11 20 15 20 4M12 21C12 17 22 17 23 10M1 14C4 8 12 11 12 3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Pista</button>
+<button data-page="data"><svg><use href="#wave"/></svg>Datos<i id="redDot" hidden></i></button>
+</nav>
+</div>
+</footer>
+<div id="veil" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="question">
+<h2 id="question"></h2><div id="message"></div><div id="extras"></div><div class="pair"><button id="cancel">Cancelar</button><button id="yes" class="mainBtn">Aceptar</button></div>
+</div></div>
+<div id="toast" role="status" hidden></div>
+<script src="protocol.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<resources>
+  <style name="Panel" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">#FFFFFF</item>
+    <item name="android:statusBarColor">#FFFFFF</item>
+    <item name="android:navigationBarColor">#FFFFFF</item>
+    <item name="android:colorAccent">#007469</item>
+  </style>
+</resources>
