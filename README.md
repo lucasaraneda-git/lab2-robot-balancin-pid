@@ -29,8 +29,8 @@ Robot balancín a escala de dos ruedas coaxiales (Ø 32 mm, masa armada 274 ± 2
 |---|---|---|
 | IMU MPU-6050 | SCL / SDA | D22 / D21 (bus I2C `0x68`, 3,3 V) |
 | Sensor IR HY-S301 | D2–D7 (analógicos) | VP, VN, D34, D35, D32, D33 (`ADC1`, compatible con BT; D1/D8 NC; IR a 3,3 V) |
-| Encoder izquierdo N20 | C1 / C2 | D18 / D19 (3,3 V, signo invertido por montaje en espejo) |
-| Encoder derecho N20 | C1 / C2 | D16 / D17 (3,3 V) |
+| Encoder izquierdo N20 | C1 / C2 | D16 / D19 (3,3 V, signo invertido por montaje en espejo) |
+| Encoder derecho N20 | C1 / C2 | D18 / D17 (3,3 V) |
 | Puente H TB6612FNG | PWMA, AIN1, AIN2 | D25, D26, D27 (motor izquierdo) |
 | Puente H TB6612FNG | PWMB, BIN1, BIN2 | D14, D13, D4 (motor derecho) |
 | Puente H TB6612FNG | STBY / VCC | D23 / 3,3 V |
