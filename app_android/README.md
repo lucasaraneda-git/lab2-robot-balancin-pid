@@ -1,14 +1,58 @@
 # Balancín 32 · Android 1.1.2
 
-Compilación 7 de la versión 1.1.2 para el firmware Balancin/Balancin.ino. Esta revisión incorpora los mandos visibles desde el inicio, el giro manual y el seguimiento autónomo. La APK no reprograma el ESP32. El identificador Bluetooth sigue siendo BALANCIN.
+Aplicación móvil desarrollada en Android Studio para la supervisión,
+configuración y control inalámbrico de un robot balancín de dos ruedas
+con seguimiento autónomo de línea, mediante comunicación Bluetooth
+con un microcontrolador ESP32.
+
+Desarrollada como parte del Laboratorio N.º 2 de la asignatura
+Fundamentos de Robótica de la Universidad de Santiago de Chile.
+
+## Funcionalidades principales
+
+- Comunicación Bluetooth con el ESP32.
+- Control manual mediante ocho direcciones de desplazamiento.
+- Selección entre modo manual y autónomo.
+- Regulación de velocidad y magnitud de giro.
+- Configuración de ganancias PID, PI y PD.
+- Visualización de telemetría en tiempo real.
+- Calibración de sensores inerciales e infrarrojos.
+- Visualización del error de seguimiento de línea.
+- Registro y exportación de datos en formato CSV.
+- Simulación de funcionamiento sin conexión física.
+- Frenado y parada de emergencia.
+
+## Instalación directa
+
+**Versión:** 1.1.2
+**Compilación:** 7
+**Sistema operativo:** Android 8.0 o superior
+**Comunicación:** Bluetooth
+**Dispositivo:** BALANCIN
+
+[Descargar aplicación Balancín 32 v1.1.2](./Balancin32.apk)
+
+1. Descargar el archivo APK desde el enlace anterior.
+2. Abrir el archivo desde el dispositivo Android.
+3. Autorizar la instalación desde esta fuente si es necesario.
+4. Instalar y ejecutar la aplicación.
+5. Conceder los permisos de Bluetooth correspondientes.
+6. Establecer la conexión con el dispositivo BALANCIN.
+
+La aplicación también permite realizar pruebas mediante un entorno
+de simulación integrado.
 
 ## 1. Abrir en Android Studio
 
-1. Extrae el ZIP completo a una ruta corta, por ejemplo `C:\Robot\Balancin32`.
-2. En Android Studio elige **File → Open** y selecciona la carpeta **Balancin32** que contiene `settings.gradle`, `gradlew.bat` y `app`. Si la extracción creó dos carpetas del mismo nombre, abre la interior.
+1. Descarga o clona el repositorio completo del proyecto.
+2. En Android Studio selecciona **File → Open** y abre la carpeta
+   **app_android**, que contiene los archivos `settings.gradle`,
+   `gradlew.bat` y la carpeta `app`.
 3. Espera a que termine la sincronización de Gradle. La primera vez hace falta internet para descargar las dependencias. El proyecto usa Android SDK Platform 35, Gradle 8.9 y Android Gradle Plugin 8.7.3. Se compiló con JDK 17. Si falta el SDK, instálalo desde SDK Manager. Si hay un problema de versión de Java, selecciona JDK 17 en Gradle JDK.
 4. Elige el módulo **app** y un emulador o teléfono con Android 8 o posterior y WebView actualizado. Pulsa **Run ▶**. Para probar el enlace serie utiliza un Android físico.
-5. Para instalar la prueba sin compilar, usa `../Balancin32.apk` en el repositorio o `instalable/Balancin32.apk` en la copia comprimida. Es una compilación de depuración. En tu computador, Android Studio firmará con su propia clave. Si aparece un conflicto de firmas, exporta cualquier registro y desinstala esa versión de prueba antes de instalar la compilación local.
+5. Para instalar directamente la aplicación sin necesidad de
+   compilar el proyecto, descarga e instala el archivo
+   `Balancin32.apk` disponible en la carpeta `app_android`.
 
 En Windows puedes verificar y generar una APK con `gradlew.bat testDebugUnitTest assembleDebug`. En Linux o macOS usa `./gradlew testDebugUnitTest assembleDebug`. El archivo nuevo aparece en `app/build/outputs/apk/debug/app-debug.apk`. La APK situada junto a la carpeta del proyecto no cambia automáticamente.
 
@@ -56,4 +100,3 @@ Edita app/src/main/assets para interfaz, simulación y telemetría. El código J
 
 El instalador se genera con assembleDebug. La guía y las capturas son para verificación funcional. Quedan pendientes las pruebas con el teléfono y la placa reales. Esta actualización no corrige por sí misma la deriva mecánica ni valida la estabilidad.
 
-SHA-256 de Balancin.ino consultado: 8f54da18943dbcf8ecc9171b70cc3a251ed7e48a18397ecff1b06eb3e45bb3a4
